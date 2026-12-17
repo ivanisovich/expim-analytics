@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Управленческая аналитика — прототип</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-title">Управленческая аналитика</div>
+      <div class="brand-sub">товарный учёт · FIFO · прибыль по Ozon и Wildberries</div>
+    </div>
+    <nav class="tabs" aria-label="Разделы">
+      <button class="tab is-active" data-tab="summary">Сводка</button>
+      <button class="tab" data-tab="ops">Операции</button>
+      <button class="tab" data-tab="ledger">Журнал расчётов</button>
+      <button class="tab" data-tab="integrations">Интеграции</button>
+    </nav>
+    <div class="top-actions">
+      <button class="btn" data-open="receipt">+ Поступление</button>
+      <button class="btn btn-primary" data-open="sale">+ Продажа</button>
+    </div>
+  </header>
+
+  <div class="periodbar">
+    <div class="presets" id="presets" role="group" aria-label="Период">
+      <button data-preset="all">Всё время</button>
+      <button data-preset="month">Этот месяц</button>
+      <button data-preset="prev_month">Прошлый месяц</button>
+      <button data-preset="d7">7 дней</button>
+      <button data-preset="d30">30 дней</button>
+    </div>
+    <label class="range">с <input type="date" id="from" required> по <input type="date" id="to" required></label>
+    <span class="period-note">Остатки — на конец периода · себестоимость — FIFO по всей истории поступлений</span>
+  </div>
+
+  <main>
+    <!-- ── Сводка ── -->
+    <section class="view" id="view-summary">
+      <div id="warnings"></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>Главное за период</h2>
+          <ul class="insights" id="insights"></ul>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2>Куда уходит выручка</h2>
+            <span class="hint">нажмите на часть — откроются операции</span>
+          </div>
+          <div id="split"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>Товары: прибыль и остатки</h2>
+          <span class="hint">любая сумма кликабельна — покажет, из чего она сложилась</span>
+        </div>
+        <div class="table-wrap" id="products"></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>Маркетплейсы</h2>
+          <div class="table-wrap" id="marketplaces"></div>
+        </div>
+        <div class="card">
+          <h2>Где расходы</h2>
+          <div id="expenses"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>Товарные остатки</h2>
+          <span class="hint">партии в порядке списания: первой уйдёт левая</span>
+        </div>
+        <div class="table-wrap" id="stock"></div>
+      </div>
+    </section>
+
+    <!-- ── Операции ── -->
+    <section class="view" id="view-ops" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>Продажи</h2>
+          <button class="btn btn-small" data-open="sale">+ Продажа</button>
+        </div>
+        <div class="table-wrap" id="ops-sales"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>Поступления (партии)</h2>
+          <button class="btn btn-small" data-open="receipt">+ Поступление</button>
+        </div>
+        <div class="table-wrap" id="ops-receipts"></div>
+      </div>
+      <div class="card" id="ops-returns-card" hidden>
+        <h2>Возвраты покупателей</h2>
+        <div class="table-wrap" id="ops-returns"></div>
+      </div>
+    </section>
+
+    <!-- ── Журнал ── -->
+    <section class="view" id="view-ledger" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>Журнал финансовых операций</h2>
+          <span class="hint">каждый показатель отчёта — сумма строк этого журнала</span>
+        </div>
+        <div class="filters" id="ledger-filters">
+          <label>Показатель
+            <select name="metric">
+              <option value="profit">Все статьи (прибыль)</option>
+              <option value="revenue">Выручка</option>
+              <option value="cogs">Себестоимость FIFO</option>
+              <option value="expenses">Расходы МП</option>
+              <option value="commission">Комиссия</option>
+              <option value="logistics">Логистика</option>
+              <option value="advertising">Реклама</option>
+            </select>
+          </label>
+          <label>Товар <select name="product_id"></select></label>
+          <label>Площадка <select name="marketplace"></select></label>
+          <button class="btn btn-small" id="ledger-csv">Скачать CSV</button>
+        </div>
+        <div class="table-wrap" id="ledger-table"></div>
+      </div>
+    </section>
+
+    <!-- ── Интеграции ── -->
+    <section class="view" id="view-integrations" hidden>
+      <div class="grid-2">
+        <div class="card">
+          <h2>Загрузка данных площадок</h2>
+          <p class="text">Продажи и расходы приходят из API Ozon и Wildberries (в прототипе — имитация ответов из
+            <code>data/mock-api/*.json</code>). Ключ операции — площадка + её внешний ID, поэтому повторная загрузка
+            не создаёт дублей, а изменённая задним числом операция обновляется, и отчёты пересчитываются.</p>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btn-sync">Синхронизировать Ozon и WB</button>
+            <button class="btn btn-danger-ghost" id="btn-reset">Сбросить к тестовым данным</button>
+          </div>
+          <div class="muted small" id="api-counts"></div>
+          <h3 class="h3">Как проверить</h3>
+          <ol class="text steps">
+            <li>Нажмите «Синхронизировать»: новых записей — 0, данные не задвоились.</li>
+            <li>Поменяйте сумму в <code>data/mock-api/ozon.json</code> (например, <code>sale_commission</code>)
+              и синхронизируйте снова: запись обновится, прибыль пересчитается.</li>
+            <li>Добавьте поступление задним числом: себестоимость уже проведённых продаж пересчитается по FIFO.</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h2>Сопоставление товаров</h2>
+          <p class="text muted">Один товар — разные идентификаторы на площадках. Все они ведут в одну карточку.</p>
+          <div class="table-wrap" id="mapping"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Журнал синхронизаций</h2>
+        <div class="table-wrap" id="sync-runs"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Детализация показателя -->
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-backdrop" data-close-drawer></div>
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="Детализация показателя">
+      <button class="drawer-close" data-close-drawer aria-label="Закрыть">×</button>
+      <div id="drawer-body"></div>
+    </div>
+  </aside>
+
+  <!-- Новое поступление -->
+  <dialog id="dlg-receipt">
+    <form class="dlg-form" novalidate>
+      <h2>Новое поступление</h2>
+      <div class="row-2">
+        <label class="field"><span>Дата</span><input type="date" name="date" required></label>
+        <label class="field"><span>Товар</span><select name="product_id"></select></label>
+      </div>
+      <label class="field" data-new-product hidden><span>Название нового товара</span><input name="new_product_name" maxlength="80"></label>
+      <div class="row-2">
+        <label class="field"><span>Количество, шт.</span><input type="number" name="qty" min="1" step="1" value="1" required></label>
+        <label class="field"><span>Цена закупки за шт., ₽</span><input type="number" name="unit_cost" min="0" step="0.01" required></label>
+      </div>
+      <p class="dlg-hint">Поступление станет новой партией. Если дата раньше уже проведённых продаж — их себестоимость пересчитается по FIFO.</p>
+      <p class="dlg-error" role="alert"></p>
+      <div class="dlg-actions">
+        <button type="button" class="btn" data-close-dialog>Отмена</button>
+        <button type="submit" class="btn btn-primary">Добавить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Новая продажа -->
+  <dialog id="dlg-sale">
+    <form class="dlg-form" novalidate>
+      <h2>Новая продажа</h2>
+      <div class="row-2">
+        <label class="field"><span>Дата</span><input type="date" name="date" required></label>
+        <label class="field"><span>Площадка</span><select name="marketplace"></select></label>
+      </div>
+      <div class="row-2">
+        <label class="field"><span>Товар</span><select name="product_id"></select></label>
+        <label class="field"><span>Количество, шт.</span><input type="number" name="qty" min="1" step="1" value="1" required></label>
+      </div>
+      <label class="field"><span>Цена продажи за шт., ₽</span><input type="number" name="unit_price" min="0" step="0.01" required></label>
+      <div class="row-3">
+        <label class="field"><span>Комиссия, ₽</span><input type="number" name="commission" min="0" step="0.01" placeholder="0"></label>
+        <label class="field"><span>Логистика, ₽</span><input type="number" name="logistics" min="0" step="0.01" placeholder="0"></label>
+        <label class="field"><span>Реклама, ₽</span><input type="number" name="advertising" min="0" step="0.01" placeholder="0"></label>
+      </div>
+      <p class="dlg-hint" data-stock-hint>…</p>
+      <p class="dlg-error" role="alert"></p>
+      <div class="dlg-actions">
+        <button type="button" class="btn" data-close-dialog>Отмена</button>
+        <button type="submit" class="btn btn-primary">Добавить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Возврат -->
+  <dialog id="dlg-return">
+    <form class="dlg-form" novalidate>
+      <h2>Возврат покупателя</h2>
+      <p class="dlg-hint" data-return-info></p>
+      <input type="hidden" name="sale_id">
+      <div class="row-2">
+        <label class="field"><span>Дата возврата</span><input type="date" name="date" required></label>
+        <label class="field"><span>Количество, шт.</span><input type="number" name="qty" min="1" step="1" value="1" required></label>
+      </div>
+      <p class="dlg-hint">Выручка уменьшится в периоде возврата, товар вернётся в ту же партию по исходной себестоимости. Расходы площадки по продаже остаются.</p>
+      <p class="dlg-error" role="alert"></p>
+      <div class="dlg-actions">
+        <button type="button" class="btn" data-close-dialog>Отмена</button>
+        <button type="submit" class="btn btn-primary">Оформить возврат</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="tooltip" id="tooltip" role="tooltip"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "_note": "Справочник товаров и соответствие их идентификаторам на площадках. Один товар — разные ID на Ozon и WB.",
+  "marketplaces": [
+    { "code": "ozon", "name": "Ozon" },
+    { "code": "wb", "name": "Wildberries" }
+  ],
+  "products": [
+    {
+      "sku": "A-001",
+      "name": "Товар А",
+      "links": [
+        { "marketplace": "ozon", "id_type": "sku", "external_id": "1000001" },
+        { "marketplace": "ozon", "id_type": "offer_id", "external_id": "A-001" },
+        { "marketplace": "wb", "id_type": "nm_id", "external_id": "2000001" },
+        { "marketplace": "wb", "id_type": "barcode", "external_id": "4601234000011" }
+      ]
+    },
+    {
+      "sku": "B-001",
+      "name": "Товар Б",
+      "links": [
+        { "marketplace": "ozon", "id_type": "sku", "external_id": "1000002" },
+        { "marketplace": "ozon", "id_type": "offer_id", "external_id": "B-001" },
+        { "marketplace": "wb", "id_type": "nm_id", "external_id": "2000002" },
+        { "marketplace": "wb", "id_type": "barcode", "external_id": "4601234000028" }
+      ]
+    }
+  ]
+}

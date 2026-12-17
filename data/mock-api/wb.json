@@ -1,0 +1,30 @@
+{
+  "_note": "Имитация ответов Wildberries API. Структура упрощена, поля близки к реальным методам: sales — Statistics API (одна строка = одна единица товара, время московское), report — детализация отчёта о реализации, adv — списания за рекламу. Суммы в рублях. Для упрощения задания реклама привязана к продаже (srid).",
+  "sales": [
+    {
+      "srid": "a7c1f0e2b3d44e5f9a8b7c6d5e4f3a21",
+      "saleID": "S9876543210",
+      "date": "2026-12-06T11:20:00",
+      "lastChangeDate": "2026-12-06T11:25:00",
+      "nmId": 2000001,
+      "supplierArticle": "A-001",
+      "barcode": "4601234000011",
+      "priceWithDisc": 1500
+    }
+  ],
+  "report": [
+    {
+      "rrd_id": 1100001,
+      "srid": "a7c1f0e2b3d44e5f9a8b7c6d5e4f3a21",
+      "nm_id": 2000001,
+      "sa_name": "A-001",
+      "doc_type_name": "Продажа",
+      "sale_dt": "2026-12-06T11:20:00",
+      "ppvz_sales_commission": 150,
+      "delivery_rub": 50
+    }
+  ],
+  "adv": [
+    { "advertId": 880001, "updTime": "2026-12-06T23:00:00", "nmId": 2000001, "srid": "a7c1f0e2b3d44e5f9a8b7c6d5e4f3a21", "updSum": 100 }
+  ]
+}

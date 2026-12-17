@@ -1,0 +1,19 @@
+{
+  "name": "expim-analytics",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Прототип модуля управленческой аналитики: товарный учёт, FIFO, P&L по Ozon и Wildberries",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test \"test/*.test.js\"",
+    "build:web": "node scripts/build-web.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "sql.js": "^1.17.0"
+  }
+}
